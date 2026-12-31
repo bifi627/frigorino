@@ -100,10 +100,7 @@ namespace Frigorino.Test.Infrastructure
 
         public void Dispose()
         {
-            if (Directory.Exists(_root))
-            {
-                Directory.Delete(_root, recursive: true);
-            }
+            TestTempFolder.TryDelete(_root);
         }
     }
 }

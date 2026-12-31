@@ -5,18 +5,24 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Frigorino.Test.Infrastructure
 {
-    public class FileStorageDependencyInjectionTests
+    public class FileStorageDependencyInjectionTests : IDisposable
     {
+        private readonly string _localPath =
+            Path.Combine(Path.GetTempPath(), "frigorino-di-test-" + Guid.NewGuid().ToString("N"));
+
+        public void Dispose()
+        {
+            TestTempFolder.TryDelete(_localPath);
+        }
+
         [Fact]
         public void LocalProvider_RegistersSameInstance_ForBothInterfaces_PerArea()
         {
-            var localPath = Path.Combine(
-                Path.GetTempPath(), "frigorino-di-test-" + Guid.NewGuid().ToString("N"));
             var config = new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["FileStorage:Provider"] = "Local",
-                    ["FileStorage:LocalPath"] = localPath,
+                    ["FileStorage:LocalPath"] = _localPath,
                     ["FileStorage:Environment"] = "test",
                 })
                 .Build();
@@ -35,12 +41,10 @@ namespace Frigorino.Test.Infrastructure
         [Fact]
         public void DefaultProvider_IsLocal_WhenUnset()
         {
-            var localPath = Path.Combine(
-                Path.GetTempPath(), "frigorino-di-test-" + Guid.NewGuid().ToString("N"));
             var config = new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["FileStorage:LocalPath"] = localPath,
+                    ["FileStorage:LocalPath"] = _localPath,
                 })
                 .Build();
 
