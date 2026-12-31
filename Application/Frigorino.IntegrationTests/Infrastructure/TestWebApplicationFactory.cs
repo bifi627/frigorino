@@ -1,5 +1,6 @@
 using Frigorino.Domain.Interfaces;
 using Frigorino.Infrastructure.Services;
+using Frigorino.Test.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpsPolicy;
@@ -12,6 +13,10 @@ namespace Frigorino.IntegrationTests.Infrastructure;
 
 public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
+    // Holds one subfolder per blob area; removed in DisposeAsync.
+    private readonly string _blobRoot =
+        Path.Combine(Path.GetTempPath(), "frigorino-it-blobs-" + Guid.NewGuid().ToString("N"));
+
     public required string ConnectionString { get; init; }
 
     /// <summary>
@@ -96,8 +101,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
             // stays real. Keyed re-registration wins on resolution (last keyed descriptor for a key).
             services.RemoveAllKeyed<IFileStorage>(BlobAreas.ListItem);
             services.RemoveAllKeyed<IFileStorageMaintenance>(BlobAreas.ListItem);
-            var blobRoot = Path.Combine(Path.GetTempPath(), "frigorino-it-blobs", Guid.NewGuid().ToString("N"));
-            var blobStorage = new LocalFileStorage(blobRoot);
+            var blobStorage = new LocalFileStorage(Path.Combine(_blobRoot, BlobAreas.ListItem));
             services.AddKeyedSingleton<IFileStorage>(BlobAreas.ListItem, blobStorage);
             services.AddKeyedSingleton<IFileStorageMaintenance>(BlobAreas.ListItem, blobStorage);
 
@@ -106,10 +110,23 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
             // would let ListItem's sweep delete recipe-attachment blobs, and vice versa).
             services.RemoveAllKeyed<IFileStorage>(BlobAreas.RecipeAttachment);
             services.RemoveAllKeyed<IFileStorageMaintenance>(BlobAreas.RecipeAttachment);
-            var attachmentBlobRoot = Path.Combine(Path.GetTempPath(), "frigorino-it-blobs", Guid.NewGuid().ToString("N"));
-            var attachmentBlobStorage = new LocalFileStorage(attachmentBlobRoot);
+            var attachmentBlobStorage = new LocalFileStorage(Path.Combine(_blobRoot, BlobAreas.RecipeAttachment));
             services.AddKeyedSingleton<IFileStorage>(BlobAreas.RecipeAttachment, attachmentBlobStorage);
             services.AddKeyedSingleton<IFileStorageMaintenance>(BlobAreas.RecipeAttachment, attachmentBlobStorage);
         });
+    }
+
+    // Covers sync disposal too: the base Dispose() calls this method. The base call stops the host
+    // first, so no background job or request still uses the blobs when the folder is deleted.
+    public override async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await base.DisposeAsync();
+        }
+        finally
+        {
+            TestTempFolder.TryDelete(_blobRoot);
+        }
     }
 }

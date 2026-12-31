@@ -27,6 +27,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Frigorino.Test\Infrastructure\TestTempFolder.cs" Link="Infrastructure\TestTempFolder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="reqnroll.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

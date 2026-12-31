@@ -17,9 +17,11 @@ public class ScenarioHooks(ScenarioContextHolder ctx, TestUserContext userContex
             ConnectionString = PostgresFixture.Instance.ConnectionStringFor(dbName),
         };
 
+        // Assigned before boot so AfterScenario also disposes a factory whose startup failed.
+        ctx.Factory = factory;
+
         // Boot the host (single Kestrel build, kernel-allocated port, runs EF migrations)
         factory.StartServer();
-        ctx.Factory = factory;
 
         var browserContext = await PlaywrightFixture.Instance.Browser.NewContextAsync(new()
         {
@@ -60,14 +62,20 @@ public class ScenarioHooks(ScenarioContextHolder ctx, TestUserContext userContex
     [AfterScenario(Order = 100)]
     public async Task AfterScenario()
     {
-        if (ctx.Page != null)
-            await ctx.Page.CloseAsync();
+        try
+        {
+            if (ctx.Page != null)
+                await ctx.Page.CloseAsync();
 
-        if (ctx.BrowserContext != null)
-            await ctx.BrowserContext.CloseAsync();
-
-        if (ctx.Factory != null)
-            await ctx.Factory.DisposeAsync();
+            if (ctx.BrowserContext != null)
+                await ctx.BrowserContext.CloseAsync();
+        }
+        finally
+        {
+            // Also when the browser teardown throws, or the host and its blob folder leak.
+            if (ctx.Factory != null)
+                await ctx.Factory.DisposeAsync();
+        }
 
         if (ctx.DatabaseName != null)
             await PostgresFixture.Instance.DropDatabaseAsync(ctx.DatabaseName);

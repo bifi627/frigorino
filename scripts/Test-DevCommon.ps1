@@ -29,7 +29,7 @@ try {
     Assert-Equal "frigorino-x" $state.composeProject "state round-trip: composeProject"
     Assert-Equal $null (Read-StackState -RepoRoot (Join-Path $tmp "missing")) "state: missing dir returns null"
 } finally {
-    Remove-Item -Recurse -Force $tmp
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
 
 # Find-FreePort skips an occupied port

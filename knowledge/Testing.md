@@ -106,6 +106,8 @@ Subscribe **before** the click so the listener is in place when the request fire
 
 **Seeded users use the alias directly as `ExternalId`.** `GivenIAmLoggedInAs "alice"` and `GivenAUserExists "bob"` produce `Users.ExternalId = "alice"` / `"bob"`. Cross-scenario isolation is provided by the fresh-per-scenario database, not by suffixing. Earlier code suffixed user ids with `ctx.DatabaseName[^8..]` to dodge a process-static cache in the old `InitialConnectionMiddleware`; that middleware was replaced by `UserSync` keyed on the JWT `auth_time` claim, which `TestAuthHandler` doesn't issue — so the cache is bypassed in tests and the suffix is no longer needed.
 
+**Clean up temp folders.** Give each folder a unique name and remove it with `TestTempFolder.TryDelete` (best effort, never fails a test). `TestWebApplicationFactory` deletes its blob folder after the host stops; `TestRunHooks` collects the config folders ImageMagick writes on each host boot and deletes them after the run.
+
 ## When to add a testid
 
 Bare components from `@mui/material` don't get testids — none of MUI's `TextField` / `Button` / `IconButton` ships with one. Add `data-testid` whenever:
